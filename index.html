@@ -361,6 +361,32 @@ function submitScore(){
   if(!pendingRun||submittedRunId===pendingRun.runId)return;
   var run=pendingRun;
   setRankStatus("正在记录这对搭档的分数…");
+  /* Only count the run when it beats the board: fetch the current
+     top 30 first (cached 15s) and POST only if the pair improves
+     its own best AND the score strictly beats 30th place (or the
+     board has fewer than 30 teams). Tying 30th does not count.
+     Runs that do not qualify send no POST at all. */
+  fetchRank(false).then(function(entries){
+    if(submittedRunId===run.runId)return;
+    var pairName=nameOf(run.pair[0])+" × "+nameOf(run.pair[1]);
+    if(!entries){setRankStatus("分数没记录上，检查一下网络，下一局再冲");return;}
+    var board=rankSource();
+    var pairKey=run.pair.join("+"),pairIdx=-1;
+    for(var i=0;i<board.length;i++)if(board[i].pair.join("+")===pairKey){pairIdx=i;break;}
+    if(pairIdx>=0&&run.score<=board[pairIdx].score){
+      submittedRunId=run.runId;
+      setRankStatus("这局没超过 "+pairName+" 的最高分 "+board[pairIdx].score+" 分（全站第 "+(pairIdx+1)+" 名）");
+      return;
+    }
+    if(board.length>=30&&run.score<=board[29].score){
+      submittedRunId=run.runId;
+      setRankStatus("这局 "+run.score+" 分没进前 30（第 30 名 "+board[29].score+" 分），没计入排行榜");
+      return;
+    }
+    postScore(run);
+  });
+}
+function postScore(run){
   fetch("https://enchinjump-api.netlify.app/.netlify/functions/leaderboard",{
     method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({runId:run.runId,pair:run.pair,score:run.score,dist:run.dist,device:deviceId()})
