@@ -344,7 +344,7 @@ function rankSource(){
 }
 function fetchRank(force){
   if(!force&&globalRank!==null&&Date.now()-globalRankAt<15000)return Promise.resolve(globalRank);
-  return fetch("https://enchinjump.netlify.app/.netlify/functions/leaderboard",{headers:{"Accept":"application/json"}})
+  return fetch("https://enchinjump-api.netlify.app/.netlify/functions/leaderboard",{headers:{"Accept":"application/json"}})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
     .then(function(d){globalRank=d.entries||[];globalRankAt=Date.now();return globalRank;})
     .catch(function(){return null;});
@@ -361,7 +361,7 @@ function submitScore(){
   if(!pendingRun||submittedRunId===pendingRun.runId)return;
   var run=pendingRun;
   setRankStatus("正在记录这对搭档的分数…");
-  fetch("https://enchinjump.netlify.app/.netlify/functions/leaderboard",{
+  fetch("https://enchinjump-api.netlify.app/.netlify/functions/leaderboard",{
     method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({runId:run.runId,pair:run.pair,score:run.score,dist:run.dist,device:deviceId()})
   }).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
